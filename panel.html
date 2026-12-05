@@ -825,7 +825,7 @@ function formationOptionsHTML(current){
 }
 
 /* ============================= ROUTER ============================= */
-let state = { page:'home', params:{}, matchTab:'events', pitchSide:'A', selectedDate: todayStr(), editingSlot:null, tableLeagueId:null, leaguesOpenLeague:null, leagueSubTab:'table', topKind:'individual', topCat:'goals', gamesTab:'fantasy', newsTab:'latest' };
+let state = { page:'home', params:{}, matchTab:'events', pitchSide:'A', selectedDate: todayStr(), editingSlot:null, tableLeagueId:null, leaguesOpenLeague:null, leagueSubTab:'table', topKind:'individual', topCat:'goals', gamesTab:'game', newsTab:'latest' };
 
 const NAV_ICONS = {
   home: '<path d="M4 11.5 12 4l8 7.5"/><path d="M6 10.2V19a1 1 0 0 0 1 1h3v-6h4v6h3a1 1 0 0 0 1-1v-8.8"/>',
@@ -1000,9 +1000,11 @@ function newsCardHTML(n){
 function renderFantasy(){
   let html = `<div class="back-btn" data-goto="home">→ بازگشت به خانه</div>`;
   html += `<div class="league-sub-tabs">
+    <div class="league-sub-tab ${state.gamesTab==='game'?'active':''}" data-gamestab="game">بازی حدس بازیکن</div>
     <div class="league-sub-tab ${state.gamesTab==='fantasy'?'active':''}" data-gamestab="fantasy">فانتزی</div>
     <div class="league-sub-tab ${state.gamesTab==='prediction'?'active':''}" data-gamestab="prediction">پیش‌بینی</div>
   </div>`;
+  if(state.gamesTab==='game') return html + `<iframe src="game.html" style="width:100%;height:78vh;border:0;border-radius:12px;" title="بازی حدس بازیکن"></iframe>`;
   if(state.gamesTab==='prediction') return html + `<div class="empty-note">بخش پیش‌بینی به‌زودی فعال می‌شود.</div>`;
   return html + `<div class="empty-note">بخش فانتزی به‌زودی فعال می‌شود.</div>`;
 }
