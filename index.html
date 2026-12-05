@@ -769,9 +769,9 @@ function nameHue(name){
 function crestHTML(team, size){
   const cls = 'crest'+(size?' '+size:'');
   if(team.logo) return `<div class="${cls}"><img src="${team.logo}"></div>`;
-  const hue = nameHue(team.name);
-  const style = `background:linear-gradient(155deg, hsl(${hue},58%,22%), hsl(${hue},50%,12%));color:hsl(${hue},70%,72%);border-color:hsl(${hue},45%,28%);`;
-  return `<div class="${cls}" style="${style}">${(team.name||'?').slice(0,1)}</div>`;
+  const col = /^#[0-9a-fA-F]{6}$/.test(team.color||'') ? team.color : `hsl(${nameHue(team.name)},55%,42%)`;
+  const bd = (col.toLowerCase()==='#ffffff') ? '#9aa0a6' : col;
+  return `<div class="${cls}" style="background:${col};border-color:${bd};"></div>`;
 }
 function avatarHTML(player){
   if(player.photo) return `<img src="${player.photo}">`;
@@ -1590,11 +1590,13 @@ function renderInfo(){
   });
   html += `</div>`;
   html += `<div class="info-contact-label">- ارتباط مستقیم با دارک‌فوت -</div>`;
-  html += `<div class="support-entry" data-goto="chat">
+  if(s.supportUrl){
+    html += `<a class="support-entry" href="${escapeHTML(s.supportUrl)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;">
     <span class="support-icon">${CHAT_ICON}</span>
-    <div><b>پشتیبانی دارک‌فوت</b><div class="li-sub">گفتگوی مستقیم با ادمین دارک‌فوت</div></div>
+    <div><b>پشتیبانی دارک‌فوت</b><div class="li-sub">ارتباط مستقیم با ادمین دارک‌فوت</div></div>
     <span class="support-arrow">←</span>
-  </div>`;
+  </a>`;
+  }
   html += `<div class="info-footer">تمامی حقوق این سایت متعلق به دارک‌فوت می‌باشد و محفوظ است.</div>`;
   return html;
 }

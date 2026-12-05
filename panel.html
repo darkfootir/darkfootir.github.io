@@ -770,9 +770,9 @@ function nameHue(name){
 function crestHTML(team, size){
   const cls = 'crest'+(size?' '+size:'');
   if(team.logo) return `<div class="${cls}"><img src="${team.logo}"></div>`;
-  const hue = nameHue(team.name);
-  const style = `background:linear-gradient(155deg, hsl(${hue},58%,22%), hsl(${hue},50%,12%));color:hsl(${hue},70%,72%);border-color:hsl(${hue},45%,28%);`;
-  return `<div class="${cls}" style="${style}">${(team.name||'?').slice(0,1)}</div>`;
+  const col = /^#[0-9a-fA-F]{6}$/.test(team.color||'') ? team.color : `hsl(${nameHue(team.name)},55%,42%)`;
+  const bd = (col.toLowerCase()==='#ffffff') ? '#9aa0a6' : col;
+  return `<div class="${cls}" style="background:${col};border-color:${bd};"></div>`;
 }
 function avatarHTML(player){
   if(player.photo) return `<img src="${player.photo}">`;
@@ -1581,11 +1581,13 @@ function renderInfo(){
   });
   html += `</div>`;
   html += `<div class="info-contact-label">- ارتباط مستقیم با دارک‌فوت -</div>`;
-  html += `<div class="support-entry" data-goto="chat">
+  if(s.supportUrl){
+    html += `<a class="support-entry" href="${escapeHTML(s.supportUrl)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;">
     <span class="support-icon">${CHAT_ICON}</span>
-    <div><b>پشتیبانی دارک‌فوت</b><div class="li-sub">گفتگوی مستقیم با ادمین دارک‌فوت</div></div>
+    <div><b>پشتیبانی دارک‌فوت</b><div class="li-sub">ارتباط مستقیم با ادمین دارک‌فوت</div></div>
     <span class="support-arrow">←</span>
-  </div>`;
+  </a>`;
+  }
   html += `<div class="info-footer">تمامی حقوق این سایت متعلق به دارک‌فوت می‌باشد و محفوظ است.</div>`;
   return html;
 }
@@ -2123,6 +2125,7 @@ function adminTeamsHTML(){
     </div>
     <div class="grid2">
       <div class="field"><label>نوع</label><select id="tm_type"><option value="club" ${t.type!=='national'?'selected':''}>باشگاهی</option><option value="national" ${t.type==='national'?'selected':''}>ملی</option></select></div>
+      <div class="field"><label>رنگ پیراهن تیم (وقتی لوگو نیست)</label><input type="color" id="tm_color" value="${/^#[0-9a-fA-F]{6}$/.test(t.color||'')?t.color:'#1a7f4b'}" style="height:42px;padding:2px;"></div>
       <div class="field"><label>لوگو (اختیاری)</label><input type="file" id="tm_logo" accept="image/*">
         ${t.logo?`<img src="${t.logo}" class="thumb-preview" style="margin-top:8px;">`:''}
       </div>
@@ -2616,6 +2619,12 @@ function adminSettingsHTML(){
       <div class="li-sub" style="margin-top:4px;">این مقدار فقط پیش‌فرض استوری‌های تازه است؛ برای هر استوری هنگام افزودن هم می‌توان جداگانه تغییرش داد.</div>
     </div>
   </div>
+  <div class="panel"><h4>ارتباط با دارک‌فوت (صفحه‌ی اینفو)</h4>
+    <div class="li-sub" style="margin-bottom:8px;">لینک کامل بنویس (مثلا https://t.me/نام). خالی بماند، آن دکمه کار نمی‌کند.</div>
+    ${[['rubika','روبیکا'],['instagram','اینستاگرام'],['telegram','تلگرام'],['youtube','یوتیوب']].map(([k,l])=>`<div class="field"><label>${l}</label><input id="soc_${k}" dir="ltr" value="${escapeHTML((DB.settings.socials&&DB.settings.socials[k])||'')}"></div>`).join('')}
+    <div class="field"><label>لینک پشتیبانی (مثلا آیدی تلگرام یا دایرکت اینستاگرام)</label><input id="soc_support" dir="ltr" value="${escapeHTML(DB.settings.supportUrl||'')}"></div>
+    <button class="btn" data-act="saveSocials">ذخیره</button>
+  </div>
   <div class="panel"><h4>فضای ذخیره‌سازی</h4>
     ${backendConfigured() ? `
     <div class="li-sub">حجم فعلی داده‌های متنی سایت (تیم‌ها، اخبار، بازی‌ها و...): <b>${info.mb.toFixed(2)} مگابایت</b>. این بخش روی سرور خودت ذخیره می‌شود و عملاً محدودیت سخت‌گیرانه‌ای ندارد.</div>
@@ -2649,6 +2658,7 @@ function bindAdminEvents(){
       el.addEventListener('change', async ()=>{
         const act = el.dataset.act;
         await adminActions[act]?.(el);
+        if(act && act.indexOf('edit')===0){ adminDash.scrollTop=0; }
       });
     } else {
       el.addEventListener('click', async ()=>{
@@ -2679,19 +2689,26 @@ function bindAdminEvents(){
 }
 
 const adminActions = {
+  async saveSocials(){
+    DB.settings.socials = DB.settings.socials || {};
+    ['rubika','instagram','telegram','youtube'].forEach(k=>{ DB.settings.socials[k] = document.getElementById('soc_'+k).value.trim(); });
+    DB.settings.supportUrl = document.getElementById('soc_support').value.trim();
+    await saveDB(); alert('ذخیره شد.');
+  },
   async saveTeam(){
     const name = document.getElementById('tm_name').value.trim();
     if(!name) return alert('نام تیم را وارد کنید.');
     const leagueId = document.getElementById('tm_league').value;
     const type = document.getElementById('tm_type').value;
     let logo = teamDraft.logo;
+    const color = document.getElementById('tm_color').value;
     const file = document.getElementById('tm_logo').files[0];
     if(file) logo = await fileToResizedDataURL(file, 200, 0.8);
     if(teamDraft.id){
       const idx = DB.teams.findIndex(t=>t.id===teamDraft.id);
-      if(idx>-1) DB.teams[idx] = {...DB.teams[idx], name, logo, leagueId, type};
+      if(idx>-1) DB.teams[idx] = {...DB.teams[idx], name, logo, leagueId, type, color};
     } else {
-      DB.teams.push({id:uid('t'), name, logo, leagueId, type});
+      DB.teams.push({id:uid('t'), name, logo, leagueId, type, color});
     }
     await saveDB(); teamDraft = null; renderAdmin(); tickerRender();
   },
