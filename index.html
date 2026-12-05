@@ -937,7 +937,7 @@ function renderHome(){
 
   html += `<div class="section-head" style="margin-top:0;"><h2>بازی‌های امروز</h2></div>`;
   const todays = DB.matches.filter(m=>m.date===todayStr());
-  html += todays.length ? todays.map(m=>matchRowHTML(m)).join('') : `<div class="empty-note">بازی‌ای برای امروز ثبت نشده است.</div>`;
+  html += todays.length ? groupedMatchesHTML(todays) : `<div class="empty-note">بازی‌ای برای امروز ثبت نشده است.</div>`;
 
   const latestNews = [...DB.news].sort((a,b)=>b.date.localeCompare(a.date));
   const featured = latestNews[0];
@@ -1005,6 +1005,20 @@ function renderFantasy(){
   if(state.gamesTab==='prediction') return html + `<div class="empty-note">بخش پیش‌بینی به‌زودی فعال می‌شود.</div>`;
   return html + `<div class="empty-note">بخش فانتزی به‌زودی فعال می‌شود.</div>`;
 }
+
+const COMP_ORDER=['لیگ برتر ایران','لیگ قهرمانان اروپا','لیگ برتر انگلیس','لالیگا','سری آ','بوندسلیگا','لیگ ۱'];
+function groupedMatchesHTML(list){
+  const byComp={};
+  list.forEach(m=>{ (byComp[m.competition]=byComp[m.competition]||[]).push(m); });
+  const keys=Object.keys(byComp).sort((a,b)=>{
+    const ia=COMP_ORDER.indexOf(a), ib=COMP_ORDER.indexOf(b);
+    return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b);
+  });
+  return keys.map(comp=>{
+    const rows=byComp[comp].slice().sort((x,y)=>(x.time||'').localeCompare(y.time||''));
+    return `<div class="comp-group"><div class="comp-title">${escapeHTML(comp)}</div>${rows.map(m=>matchRowHTML(m)).join('')}</div>`;
+  }).join('');
+}
 function renderFixturesBody(){
   const dates = [];
   for(let i=-3;i<=3;i++){ const d=new Date(); d.setDate(d.getDate()+i); dates.push(d.toISOString().slice(0,10)); }
@@ -1019,11 +1033,7 @@ function renderFixturesBody(){
   const dayMatches = DB.matches.filter(m=>m.date===state.selectedDate);
   if(!dayMatches.length){ html += `<div class="empty-note">بازی‌ای برای این تاریخ ثبت نشده است.</div>`; return html; }
 
-  const byComp = {};
-  dayMatches.forEach(m=>{ (byComp[m.competition]=byComp[m.competition]||[]).push(m); });
-  Object.keys(byComp).forEach(comp=>{
-    html += `<div class="comp-group"><div class="comp-title">${escapeHTML(comp)}</div>${byComp[comp].map(m=>matchRowHTML(m)).join('')}</div>`;
-  });
+  html += groupedMatchesHTML(dayMatches);
   return html;
 }
 
