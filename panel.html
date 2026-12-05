@@ -901,7 +901,7 @@ function go(page, params){
   }
   renderNavBars();
   const mm = document.getElementById('mobileMenu'); if(mm) mm.classList.remove('open');
-  window.scrollTo({top:0,behavior:'smooth'});
+  window.scrollTo(0,0);
   render();
 }
 
@@ -2700,7 +2700,7 @@ const adminActions = {
     if(!t) return;
     teamDraft = JSON.parse(JSON.stringify(t));
     renderAdmin();
-    window.scrollTo({top:0,behavior:'smooth'});
+    window.scrollTo(0,0);
   },
   cancelTeamEdit(){ teamDraft = null; renderAdmin(); },
   async delTeam(el){
@@ -2755,7 +2755,7 @@ const adminActions = {
     if(!p) return;
     playerDraft = JSON.parse(JSON.stringify(p));
     renderAdmin();
-    window.scrollTo({top:0,behavior:'smooth'});
+    window.scrollTo(0,0);
   },
   cancelPlayerEdit(){ playerDraft = null; renderAdmin(); },
   async delPlayer(el){
@@ -2913,7 +2913,7 @@ const adminActions = {
     matchDraft = JSON.parse(JSON.stringify(m));
     state.pitchSide='A'; state.editingSlot=null;
     renderAdmin();
-    window.scrollTo({top:0,behavior:'smooth'});
+    window.scrollTo(0,0);
   },
   cancelMatchEdit(){ matchDraft=null; state.editingSlot=null; renderAdmin(); },
   async delMatch(el){
@@ -2944,7 +2944,7 @@ const adminActions = {
     const n = DB.news.find(x=>x.id===el.dataset.id);
     newsDraft = JSON.parse(JSON.stringify(n));
     renderAdmin();
-    window.scrollTo({top:0,behavior:'smooth'});
+    window.scrollTo(0,0);
   },
   cancelNewsEdit(){ newsDraft=null; renderAdmin(); },
   async delNews(el){
@@ -3006,7 +3006,7 @@ const adminActions = {
     const v = DB.videos.find(x=>x.id===el.dataset.id);
     videoDraft = JSON.parse(JSON.stringify(v));
     renderAdmin();
-    window.scrollTo({top:0,behavior:'smooth'});
+    window.scrollTo(0,0);
   },
   cancelVideoEdit(){ videoDraft=null; renderAdmin(); },
   async delVideo(el){
@@ -3122,7 +3122,7 @@ const adminActions = {
     const a = DB.ads.find(x=>x.id===el.dataset.id);
     if(!a) return;
     adDraft = JSON.parse(JSON.stringify(a));
-    renderAdmin(); window.scrollTo({top:0,behavior:'smooth'});
+    renderAdmin(); window.scrollTo(0,0);
   },
   cancelAdEdit(){ adDraft = null; renderAdmin(); },
   async toggleAd(el){
