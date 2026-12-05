@@ -756,7 +756,7 @@ function playersOfTeam(id){ return DB.players.filter(p=>p.teamId===id); }
 function leagueById(id){ return DB.leagues.find(l=>l.id===id) || {name:'—',country:'',continent:''}; }
 function teamsOfLeague(id){ return DB.teams.filter(t=>t.leagueId===id); }
 function standingsRowsOf(leagueId){
-  const rows = (DB.standings[leagueId]||[]).map(r=>({...r, points:(r.win||0)*3+(r.draw||0)}));
+  const rows = (DB.standings[leagueId]||[]).map(r=>({...r, points:(r.win||0)*3+(r.draw||0)-(r.deduct||0)}));
   rows.sort((a,b)=> b.points-a.points || ((b.gf-b.ga)-(a.gf-a.ga)) || (b.gf-a.gf));
   return rows;
 }
@@ -1414,7 +1414,7 @@ function renderLeagueTable(leagueId){
     if(i===0) cls='rank-champion'; else if(i===1) cls='rank-runnerup'; else if(i>=rows.length-relegationCount) cls='rank-relegation';
     html += `<tr class="${cls}"><td>${i+1}</td><td class="tm">${crestHTML(t,'sm')}${escapeHTML(t.name)}</td>
       <td>${played}</td><td>${r.win||0}</td><td>${r.draw||0}</td><td>${r.loss||0}</td>
-      <td>${(r.gf||0)-(r.ga||0)}</td><td>${r.gf||0}-${r.ga||0}</td><td class="pts">${r.points}</td></tr>`;
+      <td>${r.gf==null?'-':r.gf-r.ga}</td><td>${r.gf==null?'-':r.gf+'-'+r.ga}</td><td class="pts">${r.points}</td></tr>`;
   });
   html += `</tbody></table></div>`;
   return html;
@@ -1491,7 +1491,7 @@ function renderTables(){
     const played = (r.win||0)+(r.draw||0)+(r.loss||0);
     html += `<tr><td>${i+1}</td><td class="tm">${crestHTML(t,'sm')}${escapeHTML(t.name)}</td>
       <td>${played}</td><td>${r.win||0}</td><td>${r.draw||0}</td><td>${r.loss||0}</td>
-      <td>${(r.gf||0)-(r.ga||0)}</td><td>${r.gf||0}-${r.ga||0}</td><td class="pts">${r.points}</td></tr>`;
+      <td>${r.gf==null?'-':r.gf-r.ga}</td><td>${r.gf==null?'-':r.gf+'-'+r.ga}</td><td class="pts">${r.points}</td></tr>`;
   });
   html += `</tbody></table></div>`;
   return html;
