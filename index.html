@@ -485,6 +485,31 @@ table.standings tr.rank-relegation td{background:rgba(60,40,20,.35);}
 .chat-input-row input:focus{border-color:var(--green);}
 .chat-input-row button{background:var(--green);color:#052b14;border:none;padding:0 18px;border-radius:10px;font-weight:800;font-size:.82rem;cursor:pointer;}
 </style>
+<style>
+.df-card{background:linear-gradient(160deg,var(--green-deep),var(--bg-card));border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center;margin-bottom:12px;}
+.df-big{font-size:2.4rem;font-weight:800;color:var(--green);line-height:1.1;}
+.df-sub{font-size:.78rem;color:var(--text-dim);margin-top:4px;}
+.df-row{display:flex;justify-content:space-around;margin-top:12px;font-size:.8rem;color:var(--text-dim);}
+.df-hint{font-size:.76rem;color:var(--text-faint);line-height:1.8;margin-bottom:6px;}
+.df-date{font-size:.8rem;color:var(--green);margin:14px 4px 6px;font-weight:700;}
+.df-match{background:var(--bg-card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;}
+.df-match.good{border-color:var(--green-deep);} .df-match.bad{opacity:.75;}
+.df-mhead{display:flex;justify-content:space-between;font-size:.74rem;color:var(--text-dim);margin-bottom:8px;gap:8px;}
+.df-picks{display:flex;gap:6px;}
+.df-pick{flex:1;padding:10px 4px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:.78rem;cursor:pointer;}
+.df-pick.on{background:var(--green);color:#04210f;border-color:var(--green);font-weight:700;}
+.df-pick:disabled{opacity:.45;cursor:default;}
+.df-ft{display:flex;justify-content:space-between;align-items:center;background:var(--bg-card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;gap:8px;}
+.df-ft-main{display:flex;align-items:center;gap:10px;} .df-ft-side{display:flex;align-items:center;gap:6px;}
+.df-pts{font-size:1.2rem;color:var(--green);min-width:28px;text-align:center;}
+.df-mini{font:inherit;font-size:.7rem;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer;}
+.df-mini.on{border-color:var(--green);color:var(--green);}
+.df-search{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg-card);color:inherit;font:inherit;margin-bottom:10px;}
+.df-chips{display:flex;flex-wrap:wrap;gap:8px;}
+.df-chip{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:20px;border:1px solid var(--line);background:var(--bg-card);color:inherit;font:inherit;font-size:.78rem;cursor:pointer;}
+.df-chip .crest{width:22px;height:22px;}
+.contact-note{font-size:.8rem;color:var(--text-dim);line-height:1.9;text-align:center;padding:10px;}
+</style>
 </head>
 <body>
 
@@ -769,9 +794,9 @@ function nameHue(name){
 function crestHTML(team, size){
   const cls = 'crest'+(size?' '+size:'');
   if(team.logo) return `<div class="${cls}"><img src="${team.logo}"></div>`;
-  const col = /^#[0-9a-fA-F]{6}$/.test(team.color||'') ? team.color : `hsl(${nameHue(team.name)},55%,42%)`;
-  const bd = (col.toLowerCase()==='#ffffff') ? '#9aa0a6' : col;
-  return `<div class="${cls}" style="background:${col};border-color:${bd};"></div>`;
+  const hue = nameHue(team.name);
+  const style = `background:linear-gradient(155deg, hsl(${hue},58%,22%), hsl(${hue},50%,12%));color:hsl(${hue},70%,72%);border-color:hsl(${hue},45%,28%);`;
+  return `<div class="${cls}" style="${style}">${(team.name||'?').slice(0,1)}</div>`;
 }
 function avatarHTML(player){
   if(player.photo) return `<img src="${player.photo}">`;
@@ -824,7 +849,7 @@ function formationOptionsHTML(current){
 }
 
 /* ============================= ROUTER ============================= */
-let state = { page:'home', params:{}, matchTab:'events', pitchSide:'A', selectedDate: todayStr(), editingSlot:null, tableLeagueId:null, leaguesOpenLeague:null, leagueSubTab:'table', topKind:'individual', topCat:'goals', gamesTab:'game', newsTab:'latest' };
+let state = { page:'home', params:{}, matchTab:'events', pitchSide:'A', selectedDate: todayStr(), editingSlot:null, tableLeagueId:null, leaguesOpenLeague:null, leagueSubTab:'table', topKind:'individual', topCat:'goals', gamesTab:'fantasy', newsTab:'latest' };
 
 const NAV_ICONS = {
   home: '<path d="M4 11.5 12 4l8 7.5"/><path d="M6 10.2V19a1 1 0 0 0 1 1h3v-6h4v6h3a1 1 0 0 0 1-1v-8.8"/>',
@@ -996,17 +1021,103 @@ function newsCardHTML(n){
 }
 
 /* ---------- FANTASY / PREDICTION (separate from home) ---------- */
+/* ---------- PREDICTION + FANTASY (saved on the user's own phone) ---------- */
+function lsGet(k,def){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):def; }catch(e){ return def; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function kickoffMs(m){ return new Date(m.date+'T'+(m.time||'00:00')+':00+03:30').getTime(); }
+function matchOutcome(m){ return m.scoreA>m.scoreB?'1':(m.scoreA<m.scoreB?'2':'X'); }
+function predStats(){
+  const P=lsGet('df_pred',{}); let pts=0, ok=0, total=0;
+  DB.matches.forEach(m=>{ if(m.status==='finished' && P[m.id]){ total++; if(P[m.id]===matchOutcome(m)){ ok++; pts+=3; } } });
+  return {P,pts,ok,total};
+}
+function renderPrediction(){
+  const {P,pts,ok,total}=predStats();
+  let html=`<div class="df-card"><div class="df-big">${pts}</div><div class="df-sub">امتیاز شما</div>
+    <div class="df-row"><span>پیش‌بینی درست: <b>${ok}</b></span><span>از <b>${total}</b> بازی تمام‌شده</span></div></div>
+    <div class="df-hint">برای هر بازی برنده یا مساوی را انتخاب کنید. هر پیش‌بینی درست ۳ امتیاز دارد. تا قبل از شروع بازی می‌توانید تغییر دهید. امتیازها فقط روی همین گوشی ذخیره می‌شوند.</div>`;
+  const now=Date.now();
+  const up=DB.matches.filter(m=>m.status==='upcoming').sort((a,b)=>kickoffMs(a)-kickoffMs(b)).slice(0,40);
+  html+=`<div class="section-head"><h2>بازی‌های پیش‌رو</h2></div>`;
+  if(!up.length) html+=`<div class="empty-note">بازی پیش‌رویی ثبت نشده است.</div>`;
+  let lastDate='';
+  up.forEach(m=>{
+    if(m.date!==lastDate){ lastDate=m.date; html+=`<div class="df-date">${weekdayFa(m.date)} ${m.date}</div>`; }
+    const a=teamById(m.teamAId), b=teamById(m.teamBId), locked=now>=kickoffMs(m), pick=P[m.id];
+    const btn=(v,label)=>`<button class="df-pick ${pick===v?'on':''}" ${locked?'disabled':''} data-pred="${m.id}" data-v="${v}">${label}</button>`;
+    html+=`<div class="df-match"><div class="df-mhead"><span>${escapeHTML(m.competition)}</span><span>${m.time}${locked?' · بسته شد':''}</span></div>
+      <div class="df-picks">${btn('1',escapeHTML(a.name))}${btn('X','مساوی')}${btn('2',escapeHTML(b.name))}</div></div>`;
+  });
+  const done=DB.matches.filter(m=>m.status==='finished' && P[m.id]).sort((a,b)=>kickoffMs(b)-kickoffMs(a));
+  if(done.length){
+    html+=`<div class="section-head"><h2>نتیجه پیش‌بینی‌های شما</h2></div>`;
+    done.forEach(m=>{
+      const a=teamById(m.teamAId), b=teamById(m.teamBId), good=P[m.id]===matchOutcome(m);
+      const lab={'1':a.name,'X':'مساوی','2':b.name}[P[m.id]];
+      html+=`<div class="df-match ${good?'good':'bad'}"><div class="df-mhead"><span>${escapeHTML(a.name)} ${m.scoreA} - ${m.scoreB} ${escapeHTML(b.name)}</span><span>${good?'✅ +۳':'❌'}</span></div>
+        <div class="df-sub">پیش‌بینی شما: ${escapeHTML(lab)}</div></div>`;
+    });
+  }
+  return html;
+}
+function fantasyData(){ return lsGet('df_fant',{teams:[],captain:null}); }
+function fantasyPoints(tid, since){
+  let pts=0, played=0;
+  DB.matches.forEach(m=>{
+    if(m.status!=='finished' || m.date<since) return;
+    let gf,ga;
+    if(m.teamAId===tid){ gf=m.scoreA; ga=m.scoreB; } else if(m.teamBId===tid){ gf=m.scoreB; ga=m.scoreA; } else return;
+    played++; pts += gf>ga?3:(gf===ga?1:0); if(gf>=3) pts+=1;
+  });
+  return {pts,played};
+}
+function renderFantasyTeam(){
+  const F=fantasyData();
+  let total=0;
+  const rows=F.teams.map(t=>{
+    const tm=teamById(t.id), r=fantasyPoints(t.id,t.since), cap=F.captain===t.id, p=r.pts*(cap?2:1); total+=p;
+    return `<div class="df-ft"><div class="df-ft-main">${crestHTML(tm,'md')}<div><b>${escapeHTML(tm.name)}</b><div class="df-sub">${r.played} بازی از ${t.since}</div></div></div>
+      <div class="df-ft-side"><b class="df-pts">${p}</b>
+      <button class="df-mini ${cap?'on':''}" data-fant="cap" data-id="${t.id}">${cap?'⭐ کاپیتان':'کاپیتان'}</button>
+      <button class="df-mini" data-fant="rem" data-id="${t.id}">حذف</button></div></div>`;
+  }).join('');
+  let html=`<div class="df-card"><div class="df-big">${total}</div><div class="df-sub">امتیاز تیم فانتزی شما</div>
+    <div class="df-row"><span>${F.teams.length} از ۵ تیم</span><span>کاپیتان: امتیاز دو برابر</span></div></div>
+    <div class="df-hint">۵ تیم انتخاب کنید. از وقتی تیمی را اضافه کنید، به ازای هر برد ۳ امتیاز، هر مساوی ۱ امتیاز و هر بازی با ۳ گل یا بیشتر ۱ امتیاز اضافه می‌گیرد. امتیازها فقط روی همین گوشی ذخیره می‌شوند.</div>`;
+  html+=`<div class="section-head"><h2>تیم من</h2></div>`+(rows||`<div class="empty-note">هنوز تیمی انتخاب نکرده‌اید.</div>`);
+  if(F.teams.length<5){
+    const ids=[...new Set(DB.matches.flatMap(m=>[m.teamAId,m.teamBId]))].filter(id=>!F.teams.some(t=>t.id===id));
+    const list=ids.map(id=>teamById(id)).filter(t=>t&&t.name).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
+    html+=`<div class="section-head"><h2>انتخاب تیم</h2></div><input class="df-search" id="dfSearch" placeholder="جستجوی تیم...">
+      <div class="df-chips" id="dfChips">${list.map(t=>`<button class="df-chip" data-fant="add" data-id="${t.id}" data-name="${escapeHTML(t.name)}">${crestHTML(t,'sm')}<span>${escapeHTML(t.name)}</span></button>`).join('')}</div>`;
+  }
+  return html;
+}
 function renderFantasy(){
   let html = `<div class="back-btn" data-goto="home">→ بازگشت به خانه</div>`;
   html += `<div class="league-sub-tabs">
-    <div class="league-sub-tab ${state.gamesTab==='game'?'active':''}" data-gamestab="game">بازی حدس بازیکن</div>
     <div class="league-sub-tab ${state.gamesTab==='fantasy'?'active':''}" data-gamestab="fantasy">فانتزی</div>
     <div class="league-sub-tab ${state.gamesTab==='prediction'?'active':''}" data-gamestab="prediction">پیش‌بینی</div>
   </div>`;
-  if(state.gamesTab==='game') return html + `<iframe src="game.html" style="width:100%;height:78vh;border:0;border-radius:12px;" title="بازی حدس بازیکن"></iframe>`;
-  if(state.gamesTab==='prediction') return html + `<div class="empty-note">بخش پیش‌بینی به‌زودی فعال می‌شود.</div>`;
-  return html + `<div class="empty-note">بخش فانتزی به‌زودی فعال می‌شود.</div>`;
+  if(state.gamesTab==='prediction') return html + renderPrediction();
+  return html + renderFantasyTeam();
 }
+document.addEventListener('click', e=>{
+  const p=e.target.closest('[data-pred]');
+  if(p && !p.disabled){ const P=lsGet('df_pred',{}); P[p.dataset.pred]=p.dataset.v; lsSet('df_pred',P); render(); return; }
+  const f=e.target.closest('[data-fant]');
+  if(f){
+    const F=fantasyData(), id=f.dataset.id, k=f.dataset.fant;
+    if(k==='add' && F.teams.length<5 && !F.teams.some(t=>t.id===id)){ F.teams.push({id, since:todayStr()}); if(!F.captain) F.captain=id; }
+    if(k==='rem'){ F.teams=F.teams.filter(t=>t.id!==id); if(F.captain===id) F.captain=F.teams[0]?F.teams[0].id:null; }
+    if(k==='cap') F.captain=id;
+    lsSet('df_fant',F); render();
+  }
+});
+document.addEventListener('click', e=>{ const tt=e.target.closest('[data-topteam]'); if(tt){ state.topTeamCat=tt.dataset.topteam; render(); } });
+document.addEventListener('input', e=>{
+  if(e.target.id==='dfSearch'){ const q=e.target.value.trim(); document.querySelectorAll('#dfChips .df-chip').forEach(c=>{ c.style.display=(!q||c.dataset.name.includes(q))?'':'none'; }); }
+});
 
 const COMP_ORDER=['لیگ برتر ایران','لیگ قهرمانان اروپا','لیگ برتر انگلیس','لالیگا','سری آ','بوندسلیگا','لیگ ۱'];
 function groupedMatchesHTML(list){
@@ -1439,10 +1550,10 @@ function renderLeagueFixtures(leagueId){
   return matches.map(m=>matchRowHTML(m,true)).join('');
 }
 
-const TOP_INDIVIDUAL_CATS = [{id:'goals',label:'تعداد گل'},{id:'assists',label:'تعداد پاس گل'},{id:'cleansheets',label:'تعداد کلین‌شیت'}];
+const TOP_INDIVIDUAL_CATS = [{id:'goals',label:'تعداد گل',cat:'cat_goals',unit:'گل'},{id:'assists',label:'تعداد پاس گل',cat:'cat_assists',unit:'پاس گل'}];
 const TOP_TEAM_CATS = [
-  {id:'gf',label:'برترین تیم در گل زده'}, {id:'ga',label:'برترین تیم در گل خورده'},
-  {id:'cs',label:'برترین تیم در کلین‌شیت'}, {id:'poss',label:'برترین تیم در مالکیت'}, {id:'xg',label:'برترین تیم در امید به گل'}
+  {id:'pts',label:'بیشترین امتیاز'}, {id:'wins',label:'بیشترین برد'},
+  {id:'gf',label:'بهترین خط حمله (گل زده)'}, {id:'ga',label:'بهترین دفاع (کمترین گل خورده)'}
 ];
 function renderLeagueTop(leagueId){
   if(!state.topKind) state.topKind='individual';
@@ -1453,20 +1564,26 @@ function renderLeagueTop(leagueId){
   const teamIds = teamsOfLeague(leagueId).map(t=>t.id);
   if(state.topKind==='individual'){
     if(!state.topCat || !TOP_INDIVIDUAL_CATS.some(c=>c.id===state.topCat)) state.topCat='goals';
+    const cur = TOP_INDIVIDUAL_CATS.find(c=>c.id===state.topCat);
     html += `<div class="chip-grid">${TOP_INDIVIDUAL_CATS.map(c=>`
       <div class="chip ${state.topCat===c.id?'active-chip':''}" data-topcat="${c.id}">${c.label}</div>`).join('')}</div>`;
-    if(state.topCat==='goals'){
-      const list = DB.topScorers.filter(s=>teamIds.includes(s.teamId)).sort((a,b)=>(b.goals||0)-(a.goals||0));
-      html += list.length ? `<div class="info-card">${list.map((s,i)=>{
-        const t=teamById(s.teamId);
-        return `<div class="scorer-row"><span>${i+1}.</span>${crestHTML(t,'sm')}<span>${escapeHTML(s.name)} <span style="color:var(--text-faint);">(${escapeHTML(t.name)})</span></span><b>${s.goals||0}</b></div>`;
-      }).join('')}</div>` : `<div class="empty-note">آماری ثبت نشده است.</div>`;
-    } else {
-      html += `<div class="empty-note">آماری برای این بخش هنوز ثبت نشده است.</div>`;
-    }
+    const list = DB.topScorers.filter(s=>s.categoryId===cur.cat && teamIds.includes(s.teamId)).sort((a,b)=>(b.goals||0)-(a.goals||0)).slice(0,15);
+    html += list.length ? `<div class="info-card">${list.map((s,i)=>{
+      const t=teamById(s.teamId);
+      return `<div class="scorer-row"><span>${i+1}.</span>${crestHTML(t,'sm')}<span>${escapeHTML(s.name)} <span style="color:var(--text-faint);">(${escapeHTML(t.name)})</span></span><b>${s.goals||0}</b></div>`;
+    }).join('')}</div><div class="df-hint" style="margin-top:8px;">آمار تقریبی و بر اساس آخرین اطلاعات منتشرشده است.</div>` : `<div class="empty-note">آماری ثبت نشده است.</div>`;
   } else {
-    html += `<div class="chip-grid">${TOP_TEAM_CATS.map(c=>`<div class="chip">${c.label}</div>`).join('')}</div>`;
-    html += `<div class="empty-note">آماری برای این بخش هنوز ثبت نشده است.</div>`;
+    if(!state.topTeamCat) state.topTeamCat='pts';
+    html += `<div class="chip-grid">${TOP_TEAM_CATS.map(c=>`<div class="chip ${state.topTeamCat===c.id?'active-chip':''}" data-topteam="${c.id}">${c.label}</div>`).join('')}</div>`;
+    const rows = standingsRowsOf(leagueId);
+    const k = state.topTeamCat;
+    const val = r => k==='pts'?r.points : k==='wins'?(r.win||0) : k==='gf'?r.gf : r.ga;
+    const usable = rows.filter(r=> (k==='gf'||k==='ga') ? (r.gf!=null && r.ga!=null) : true);
+    usable.sort((a,b)=> k==='ga' ? val(a)-val(b) : val(b)-val(a));
+    html += usable.length ? `<div class="info-card">${usable.slice(0,10).map((r,i)=>{
+      const t=teamById(r.teamId);
+      return `<div class="scorer-row"><span>${i+1}.</span>${crestHTML(t,'sm')}<span>${escapeHTML(t.name)}</span><b>${val(r)}</b></div>`;
+    }).join('')}</div>` : `<div class="empty-note">آماری برای این بخش هنوز ثبت نشده است.</div>`;
   }
   return html;
 }
@@ -1585,19 +1702,22 @@ function renderInfo(){
   html += `<div class="info-caption">${escapeHTML(caption)}</div>`;
   html += `<div class="info-quote">${escapeHTML(quote)}</div>`;
   html += `<div class="social-links">`;
-  socialLinks().forEach(l=>{
+  socialLinks().filter(l=>l.url&&l.url!=='#').forEach(l=>{
     html += `<a class="social-link" href="${escapeHTML(l.url)}" target="_blank" rel="noopener">
       <span class="social-icon">${l.icon}</span><span>${l.label}</span>
     </a>`;
   });
   html += `</div>`;
   html += `<div class="info-contact-label">- ارتباط مستقیم با دارک‌فوت -</div>`;
-  if(s.supportUrl){
-    html += `<a class="support-entry" href="${escapeHTML(s.supportUrl)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;">
-    <span class="support-icon">${CHAT_ICON}</span>
-    <div><b>پشتیبانی دارک‌فوت</b><div class="li-sub">ارتباط مستقیم با ادمین دارک‌فوت</div></div>
-    <span class="support-arrow">←</span>
-  </a>`;
+  const soc2=(DB.settings&&DB.settings.socials)||{};
+  const sup=[['telegram','تلگرام'],['rubika','روبیکا'],['instagram','اینستاگرام']].find(x=>soc2[x[0]]);
+  if(sup){
+    html += `<a class="support-entry" href="${escapeHTML(soc2[sup[0]])}" target="_blank" rel="noopener">
+      <span class="support-icon">${CHAT_ICON}</span>
+      <div><b>پشتیبانی دارک‌فوت</b><div class="li-sub">پیام مستقیم به ادمین در ${sup[1]}</div></div>
+      <span class="support-arrow">←</span></a>`;
+  } else {
+    html += `<div class="contact-note">راه ارتباط با پشتیبانی به‌زودی اضافه می‌شود.</div>`;
   }
   html += `<div class="info-footer">تمامی حقوق این سایت متعلق به دارک‌فوت می‌باشد و محفوظ است.</div>`;
   return html;
