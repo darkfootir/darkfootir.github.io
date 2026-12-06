@@ -71,7 +71,7 @@ function menu(){const d=nd();let h=hd(0)+'<div class="card"><div class="row"><sp
 for(let i=0;i<100;i++){const k=S.done[i]?'dn':i===d?'cu':'';h+='<button class="'+k+'" '+(i<=d?'':'disabled')+' onclick="play('+i+')">'+(i+1)+'</button>'}
 ROOT.innerHTML=h+'</div>'}
 function gift(){const t=new Date().toDateString();if(S.gift===t)return alert("هدیه‌ی امروز را گرفته‌ای.");S.gift=t;S.coins+=20;sv();menu()}
-function shr(){const t=new Date().toDateString(),u="https://admindarkfoot.github.io/game.html",x="⚽🔥 دارک‌فوت | بازی حدس بازیکن!\n\n🤔 فقط از روی ملیت، پست و سال تولد، بازیکن رو حدس بزن\n🏆 ۱۰۰ مرحله، از ستاره‌های دنیا تا بازیکنای ایرانی\n🪙 سکه جمع کن و راهنمایی بگیر\n🎁 هدیه‌ی روزانه هم داره\n\nببین چند مرحله رو می‌تونی رد کنی 👇\n";
+function shr(){const t=new Date().toDateString(),u=new URL("game.html",location.href).href,x="⚽🔥 دارک‌فوت | بازی حدس بازیکن!\n\n🤔 فقط از روی ملیت، پست و سال تولد، بازیکن رو حدس بزن\n🏆 ۱۰۰ مرحله، از ستاره‌های دنیا تا بازیکنای ایرانی\n🪙 سکه جمع کن و راهنمایی بگیر\n🎁 هدیه‌ی روزانه هم داره\n\nببین چند مرحله رو می‌تونی رد کنی 👇\n";
 const ok=()=>{if(S.sh===t)return alert("جایزه‌ی امروز را قبلاً گرفته‌ای.");S.sh=t;S.coins+=30;sv();menu()};
 const cp=()=>{try{navigator.clipboard.writeText(x+u).then(()=>{alert("لینک کپی شد. برای دوستت بفرست.");ok()},()=>{prompt("این لینک را کپی کن و بفرست:",x+u);ok()})}catch(e){prompt("این لینک را کپی کن و بفرست:",x+u);ok()}};
 if(navigator.share)navigator.share({title:"حدس بازیکن",text:x,url:u}).then(ok,e=>{if(!e||e.name!=="AbortError")cp()});else cp()}
