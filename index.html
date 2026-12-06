@@ -1443,7 +1443,7 @@ function renderNewsDetail(id){
   html += `<div style="color:var(--text-faint);font-size:.78rem;margin-bottom:14px;">${n.date}</div>`;
   html += `<div style="margin-bottom:16px;">${(n.tags||[]).map(t=>`<span class="tag-pill">${escapeHTML(t)}</span>`).join('')}</div>`;
   html += `<p style="color:var(--text-dim);line-height:2;font-size:.92rem;">${escapeHTML(n.body||'')}</p>`;
-  if(n.link) html += `<a href="${escapeHTML(n.link)}" target="_blank" rel="noopener" class="btn ghost sm" style="display:inline-block;margin-top:6px;">${UI_ICONS.link} مشاهده منبع</a>`;
+  html += `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;"><div class="btn ghost sm" data-sharenews="${n.id}" style="cursor:pointer;">اشتراک‌گذاری</div><div class="btn ghost sm" data-copynews="${n.id}" style="cursor:pointer;">کپی لینک</div></div>`;
   const saved = isNewsSaved(n.id);
   html += `<div class="news-row-save inline ${saved?'saved':''}" data-savenews="${n.id}" style="margin-top:14px;display:inline-flex;">${saved?'★ ذخیره‌شده':'☆ ذخیره خبر'}</div>`;
   return html;
@@ -3526,6 +3526,36 @@ setInterval(()=>{
 }, 20000);
 function activeNowCount(){ return liveStats.activeNow || 0; }
 
+
+/* ---------- SHARE / COPY LINK ---------- */
+function newsUrl(id){ return location.origin + location.pathname + '#news-' + id; }
+function dfToast(msg){
+  let t=document.getElementById('dfToast');
+  if(!t){ t=document.createElement('div'); t.id='dfToast'; t.style.cssText='position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:10px;font-size:.85rem;z-index:99999;opacity:0;transition:opacity .2s;pointer-events:none;'; document.body.appendChild(t); }
+  t.textContent=msg; t.style.opacity='1'; clearTimeout(t._h); t._h=setTimeout(()=>{ t.style.opacity='0'; },1800);
+}
+function dfCopy(text){
+  if(navigator.clipboard && window.isSecureContext){ return navigator.clipboard.writeText(text).then(()=>true).catch(()=>dfCopyOld(text)); }
+  return Promise.resolve(dfCopyOld(text));
+}
+function dfCopyOld(text){
+  try{ const a=document.createElement('textarea'); a.value=text; a.style.cssText='position:fixed;opacity:0;'; document.body.appendChild(a); a.select(); const ok=document.execCommand('copy'); a.remove(); return ok; }catch(e){ return false; }
+}
+document.addEventListener('click', e=>{
+  const sh=e.target.closest('[data-sharenews]');
+  const cp=e.target.closest('[data-copynews]');
+  if(!sh && !cp) return;
+  e.stopPropagation();
+  const id=(sh||cp).dataset.sharenews || (sh||cp).dataset.copynews;
+  const n=DB.news.find(x=>x.id===id); if(!n) return;
+  const url=newsUrl(id);
+  if(sh && navigator.share){
+    navigator.share({title:n.title, text:n.title, url}).catch(()=>{});
+  } else {
+    dfCopy(url).then(ok=>dfToast(ok?'لینک کپی شد':'کپی نشد؛ لینک را دستی کپی کنید'));
+  }
+});
+
 (async function init(){
   const theme = await getThemePref();
   document.body.dataset.theme = theme;
@@ -3534,6 +3564,10 @@ function activeNowCount(){ return liveStats.activeNow || 0; }
   tickerRender();
   render();
   trackVisit();
+  try{
+    const m=location.hash.match(/^#news-(.+)$/);
+    if(m && DB.news.find(x=>x.id===m[1])) go('newsDetail',{id:m[1]});
+  }catch(e){}
 })();
 </script>
 </body>

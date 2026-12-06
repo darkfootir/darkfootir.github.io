@@ -1298,7 +1298,6 @@ function renderNewsDetail(id){
   html += `<div style="color:var(--text-faint);font-size:.78rem;margin-bottom:14px;">${n.date}</div>`;
   html += `<div style="margin-bottom:16px;">${(n.tags||[]).map(t=>`<span class="tag-pill">${escapeHTML(t)}</span>`).join('')}</div>`;
   html += `<p style="color:var(--text-dim);line-height:2;font-size:.92rem;">${escapeHTML(n.body||'')}</p>`;
-  if(n.link) html += `<a href="${escapeHTML(n.link)}" target="_blank" rel="noopener" class="btn ghost sm" style="display:inline-block;margin-top:6px;">${UI_ICONS.link} مشاهده منبع</a>`;
   const saved = isNewsSaved(n.id);
   html += `<div class="news-row-save inline ${saved?'saved':''}" data-savenews="${n.id}" style="margin-top:14px;display:inline-flex;">${saved?'★ ذخیره‌شده':'☆ ذخیره خبر'}</div>`;
   return html;
