@@ -352,10 +352,15 @@ body{padding-bottom:64px;}
 
 /* ============ STANDINGS TABLE ============ */
 .table-wrap{overflow-x:auto;}
-table.standings{width:100%;border-collapse:collapse;font-size:.78rem;min-width:560px;}
-table.standings th{color:var(--text-faint);font-weight:600;padding:9px 6px;border-bottom:1px solid var(--line);text-align:center;}
-table.standings td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:center;}
-table.standings td.tm{text-align:right;display:flex;align-items:center;gap:8px;}
+table.standings{width:100%;border-collapse:collapse;font-size:.72rem;table-layout:fixed;}
+table.standings th{color:var(--text-faint);font-weight:600;padding:8px 2px;border-bottom:1px solid var(--line);text-align:center;font-size:.64rem;}
+table.standings td{padding:8px 2px;border-bottom:1px solid var(--line);text-align:center;}
+table.standings th:nth-child(1){width:24px;}
+table.standings th:nth-child(n+3){width:32px;}
+table.standings th:nth-child(8){width:46px;}
+table.standings th:nth-child(9){width:36px;}
+table.standings td.tm{text-align:right;display:flex;align-items:center;gap:6px;min-width:0;}
+table.standings td.tm .tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
 table.standings tr:hover td{background:rgba(255,255,255,.02);}
 table.standings td.pts{font-weight:800;color:var(--green);}
 .league-picker{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;}
@@ -1205,7 +1210,8 @@ function matchRowHTML(m, showDate){
   const a=teamById(m.teamAId), b=teamById(m.teamBId);
   const dateLine = showDate ? `<div class="mid-date">${m.date}</div>` : '';
   let mid;
-  if(m.status==='upcoming') mid = `<div class="time">${m.time}</div>${dateLine}`;
+  if(m.status==='upcoming' && Date.now() > kickoffMs(m)+3*3600*1000) mid = `<div class="time">نتیجه ثبت نشده</div>${dateLine}`;
+  else if(m.status==='upcoming') mid = `<div class="time">${m.time}</div>${dateLine}`;
   else if(m.status==='live') mid = `<div class="score">${m.scoreA} - ${m.scoreB}</div><div class="live"><span class="dot-pulse"></span>${liveMinuteLabel(m)}</div>${dateLine}`;
   else mid = `<div class="score">${m.scoreA} - ${m.scoreB}</div><div class="time">پایان</div>${dateLine}`;
   return `<div class="match-row ${m.status==='live'?'is-live':''}" data-goto="matchDetail" data-id="${m.id}">
@@ -1585,7 +1591,7 @@ function renderLeagueTable(leagueId){
     const played = (r.win||0)+(r.draw||0)+(r.loss||0);
     let cls = '';
     if(i===0) cls='rank-champion'; else if(i===1) cls='rank-runnerup'; else if(i>=rows.length-relegationCount) cls='rank-relegation';
-    html += `<tr class="${cls}"><td>${i+1}</td><td class="tm" data-team="${t.id}">${crestHTML(t,'sm')}${escapeHTML(t.name)}</td>
+    html += `<tr class="${cls}"><td>${i+1}</td><td class="tm" data-team="${t.id}">${crestHTML(t,'sm')}<span class="tn">${escapeHTML(t.name)}</span></td>
       <td>${played}</td><td>${r.win||0}</td><td>${r.draw||0}</td><td>${r.loss||0}</td>
       <td>${r.gf==null?'-':r.gf-r.ga}</td><td>${r.gf==null?'-':r.gf+'-'+r.ga}</td><td class="pts">${r.points}</td></tr>`;
   });
@@ -1811,7 +1817,7 @@ function renderTables(){
   rows.forEach((r,i)=>{
     const t = teamById(r.teamId);
     const played = (r.win||0)+(r.draw||0)+(r.loss||0);
-    html += `<tr><td>${i+1}</td><td class="tm" data-team="${t.id}">${crestHTML(t,'sm')}${escapeHTML(t.name)}</td>
+    html += `<tr><td>${i+1}</td><td class="tm" data-team="${t.id}">${crestHTML(t,'sm')}<span class="tn">${escapeHTML(t.name)}</span></td>
       <td>${played}</td><td>${r.win||0}</td><td>${r.draw||0}</td><td>${r.loss||0}</td>
       <td>${r.gf==null?'-':r.gf-r.ga}</td><td>${r.gf==null?'-':r.gf+'-'+r.ga}</td><td class="pts">${r.points}</td></tr>`;
   });
